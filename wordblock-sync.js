@@ -144,7 +144,7 @@
     },
   };
 
-  // 가속 설정 (에디터와 같음, 시뮬레이터에서는 움직임에 영향 없음)
+  // 가속 설정 (에디터와 같음 · 시뮬레이터도 모터 가속도를 바꿈: 부드럽게 0.34배 · 보통 2000°/s² · 빠르게 5배)
   const ACCEL_DEF = `_rm_acc0 = {}
 def _rm_scale(a, f):
     if isinstance(a, tuple):
@@ -377,11 +377,11 @@ def _rm_daccel(d, k):
       g.rm_motor_pair_setup = (b) => ['1', '2'].map((i) => `await api.wbMotorDir(${JSON.stringify(b.getFieldValue('P' + i))}, ${JSON.stringify(b.getFieldValue('D' + i))});\n`).join('');
     }
     g.rm_husky_of_id = (b) => (jv(b, 'ID'), [`api.wbNoDev('husky', -1)`, F]);
-    g.rm_motor_accel = () => '';
+    g.rm_motor_accel = (b) => `await api.wbAccel(${JSON.stringify(b.getFieldValue('PORT'))}, ${b.getFieldValue('LEVEL')});\n`;
     g.rm_color_learn = (b) => `await window.__wbCL.learn(api, ${JSON.stringify(b.getFieldValue('PORT'))}, ${b.getFieldValue('N')});\n`;
     g.rm_color_learned_is = (b) => [`((await window.__wbCL.nearest(api, ${JSON.stringify(b.getFieldValue('PORT'))})) === ${b.getFieldValue('N')})`, JO.EQUALITY];
     g.rm_color_learned = (b) => [`(await window.__wbCL.nearest(api, ${JSON.stringify(b.getFieldValue('PORT'))}))`, F];
-    g.rm_drive_accel = () => '';
+    g.rm_drive_accel = (b) => `await api.wbDbAccel(${b.getFieldValue('LEVEL')});\n`;
     g.rm_ai_obj_seen = (b) => [`${X}.objSeen(${b.getFieldValue('OBJ')})`, F];
     g.rm_ai_obj_value = (b) => [`${X}.objValue(${b.getFieldValue('OBJ')}, ${b.getFieldValue('WHAT')})`, F];
     g.rm_ai_teach_is = (b) => [`(${X}.get('T', 0, 0) === ${b.getFieldValue('N')})`, JO.EQUALITY];
