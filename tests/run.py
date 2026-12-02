@@ -217,10 +217,19 @@ async def t_real(env):
         got = await pg.evaluate("window.__got.slice()")
         check("V:80,0\n" in got, f"앞으로(160 mm/s × 50%) 명령이 허브로 안 감: {got[-6:]}")
         check("보내는 중" in st, f"상태 표시: {st}")
+        # 멈춤 단추를 누른 뒤 허브로 간 것만 봄.
+        # (예전에는 마지막 2개를 봤는데, 화살표를 뗀 뒤 멈추기 전에 0,0 이 한 번 더 가느냐가 타이밍에 따라 달라
+        #  ['V:80,0', 'V:0,0'] 처럼 멈추기 전의 명령이 섞여 가끔 실패했음)
+        n_before = await pg.evaluate("window.__got.length")
         await pg.click("#simStop")
         await pg.wait_for_timeout(700)
-        tail = await pg.evaluate("window.__got.slice(-2)")
-        check(tail and all(x == "V:0,0\n" for x in tail), f"시뮬레이터를 멈췄는데 0,0 이 아님: {tail}")
+        after = await pg.evaluate(f"window.__got.slice({n_before})")
+        last = await pg.evaluate("window.__got.slice(-1)")
+        # 멈춤을 누르는 순간 주기적으로 보내던 직전 속도(예: V:80,0)가 한 번 먼저 갈 수 있음 → 괜찮음.
+        # 확인할 것: 멈춘 뒤 0,0 이 가고, 첫 0,0 다음에는 다시 움직이는 명령이 없음.
+        z = after.index("V:0,0\n") if "V:0,0\n" in after else -1
+        check(z >= 0 and all(x == "V:0,0\n" for x in after[z:]), f"시뮬레이터를 멈춘 뒤 0,0 다음에 움직이는 명령이 감(또는 0,0 이 안 감): {after}")
+        check(last == ["V:0,0\n"], f"마지막 명령이 0,0 이 아님: {last}")
         await pg.evaluate("localStorage.setItem('mscad.real.on', '0')")
         await pg.wait_for_timeout(500)
         n2 = await pg.evaluate("window.__got.length")
