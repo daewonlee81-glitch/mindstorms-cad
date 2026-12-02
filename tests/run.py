@@ -479,12 +479,23 @@ async def t_nn(env):
         check(cells == 32, f"가중치 표 칸 {cells}개 (32 예상)")
         calc = await pg.evaluate("document.querySelector('#nnViz .calc').innerText")
         check("tanh" in calc and "+0.90" in calc, f"계산식 이상: {calc[:120]}")
-        await pg.click("#simRun")
-        with contextlib.suppress(Exception):
-            await pg.wait_for_function("document.querySelector('#nnViz .st').textContent.includes('실행 중')", timeout=20000)
-        st = await pg.evaluate("document.querySelector('#nnViz .st').textContent")
-        await pg.click("#simStop")
-        check("실행 중" in st, f"달리는 중 실제 센서 값 표시 안 됨: {st}")
+        # GitHub 서버(느린 화면 그리기)에서 가끔 20초 안에 「실행 중」이 안 떠 실패했음 (로컬은 0.1~0.4초).
+        # 기다림을 늘리고, 안 되면 한 번 다시 실행. 그래도 안 되면 원인 확인용 상태를 실패 글에 남김.
+        diag = "!!(window.__cad && window.__cad.ext && window.__cad.ext.simRunning)"
+        st, tries = "", []
+        for attempt in range(2):
+            await pg.click("#simRun")
+            t0 = time.time()
+            with contextlib.suppress(Exception):
+                await pg.wait_for_function("document.querySelector('#nnViz .st').textContent.includes('실행 중')", timeout=40000)
+            st = await pg.evaluate("document.querySelector('#nnViz .st').textContent")
+            tries.append(f"{attempt + 1}번째 {time.time() - t0:.1f}s simRunning={await pg.evaluate(diag)}")
+            await pg.click("#simStop")
+            if "실행 중" in st:
+                break
+            await pg.wait_for_timeout(1000)
+        print(f"    [nn] 실행 중 표시: {' · '.join(tries)}")
+        check("실행 중" in st, f"달리는 중 실제 센서 값 표시 안 됨: {st} ({' · '.join(tries)}, 오류 {pg.errors[:2]})")
         check(not pg.errors, f"페이지 오류: {pg.errors[:3]}")
         return "계산 일치 4/4, 표 32칸"
     finally:
@@ -954,7 +965,7 @@ async def main():
     OUT.mkdir(parents=True, exist_ok=True)
     port = free_port()
     srv = start_http(port)
-    sel = [(n, f, full) for n, f, full in TESTS if (a.full or not full) and (not a.k or a.k in n)]
+    sel = [(n, f, full) for n, f, full in TESTS if (a.full or not full) and (not a.k or any(k in n for k in a.k.split(",")))]
     results = []
     t_all = time.time()
     async with async_playwright() as pw:
