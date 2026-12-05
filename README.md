@@ -85,3 +85,14 @@ window.__umc={mats:uo,api:Wn,T:T,esc:ce,i18n:pr,pose:()=>Te,props:()=>Xe,time:()
 ## 자동 테스트
 
 `python tests/run.py` — 고친 뒤 다른 기능이 깨지지 않았는지 화면 없는 Chrome 으로 확인합니다 (자세한 내용은 [tests/README.md](tests/README.md)). 코드 구조와 고칠 때의 규칙은 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). GitHub 에 올리면 Actions 에서 저절로 돌아갑니다.
+
+
+## 저사양 기기 최적화
+
+- `perf.js` + `tools/patch_perf.py`(app.js 에 연결):
+  - 부품 팔레트 그림은 미리 만든 `thumbs.json`(EV3 Core · SPIKE Prime · SPIKE Essential 세트, WebP) → 이 브라우저에 저장한 그림(IndexedDB) → 없을 때만 새로 그림. 화면에 보이는 칸부터 그림.
+    (예전에는 열 때마다 87개를 새로 그려 빠른 PC 에서도 30초쯤 바빴고, 큰 부품 하나 때문에 15초 동안 화면이 멈춤)
+  - 3D 화면: 2초 동안 입력이 없고 로봇·프로그램이 움직이지 않으면 1초에 4번만 그림. 입력이 오면 바로 원래대로.
+  - 가벼운 모드(`rm.lite`, 워드블럭 에디터와 같은 설정 · `?lite=1` / `?lite=0`): 해상도 배율 1, 안티에일리어싱 끔.
+- 부품 목록 · 색이 바뀌면 `python3 tools/build_thumbs.py http://127.0.0.1:8124/mindstorms-cad/index.html` 로 `thumbs.json` 을 다시 만듦 (그리는 방법이 바뀌면 `perf.js` 의 `VER` 도 올림).
+- 시험: `python3 tests/run.py -k low-end-idle,app-hooks-patched`

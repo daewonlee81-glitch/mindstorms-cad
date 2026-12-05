@@ -147,6 +147,28 @@ async def t_load(env):
         await env.close(pg)
 
 
+@test("low-end-idle")
+async def t_idle(env):
+    """저사양 최적화(perf.js · patch_perf.py): 부품 그림은 thumbs.json 에서 바로, 가만히 있으면 CPU 를 거의 안 씀."""
+    pg = await env.page(sim=False)
+    try:
+        cdp = await pg.context.new_cdp_session(pg)
+        await cdp.send("Performance.enable")
+        await pg.wait_for_timeout(3000)
+        left = await pg.evaluate("document.querySelectorAll('div.ph').length")
+        check(left == 0, f"부품 그림 {left}개가 아직 그려지는 중 (thumbs.json 을 못 씀)")
+        busy = lambda m: {x["name"]: x["value"] for x in m["metrics"]}["TaskDuration"]
+        a = busy(await cdp.send("Performance.getMetrics"))
+        await pg.wait_for_timeout(3000)
+        b = busy(await cdp.send("Performance.getMetrics"))
+        cpu = (b - a) / 3 * 100
+        check(cpu < 30, f"가만히 있는데 CPU {cpu:.0f}% (3D 화면을 계속 그림)")
+        check(not pg.errors, f"페이지 오류: {pg.errors[:3]}")
+        return f"부품 그림 바로 · 가만히 있을 때 CPU {cpu:.0f}%"
+    finally:
+        await env.close(pg)
+
+
 @test("ai-camera-views")
 async def t_cameras(env):
     pg = await env.page()
@@ -825,15 +847,15 @@ async def t_order(env):
 
 @test("app-hooks-patched")
 async def t_hooks(env):
-    """tools/patch_cadx.py · patch_trx.py 의 훅이 app.js 에 모두 들어 있는지 (다시 돌려도 바뀌는 게 없어야 함)."""
+    """tools/patch_cadx.py · patch_trx.py · patch_perf.py 의 훅이 app.js 에 모두 들어 있는지 (다시 돌려도 바뀌는 게 없어야 함)."""
     tmp = Path(tempfile.mkdtemp(prefix="hooks-"))
     try:
         cp = tmp / "app.js"; shutil.copy(ROOT / "app.js", cp)
-        for tool in ("patch_cadx.py", "patch_trx.py"):
+        for tool in ("patch_cadx.py", "patch_trx.py", "patch_perf.py"):
             r = subprocess.run([sys.executable, str(ROOT / "tools" / tool), str(cp)], capture_output=True, text=True)
             check(r.returncode == 0, f"{tool} 실패 — app.js 가 바뀌어 훅 자리를 못 찾음: {(r.stdout + r.stderr).strip()[-200:]}")
             check(cp.read_bytes() == (ROOT / "app.js").read_bytes(), f"{tool} 를 돌리니 app.js 가 바뀜 — 훅이 빠져 있음. `python3 tools/{tool} app.js` 를 돌리세요")
-        return "patch_cadx 17개 · patch_trx 12개 모두 들어 있음"
+        return "patch_cadx 17개 · patch_trx 12개 · patch_perf 7개 모두 들어 있음"
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
