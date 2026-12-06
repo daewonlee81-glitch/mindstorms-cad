@@ -665,6 +665,24 @@ async def t_passive_wheels(env):
         await env.close(pg)
 
 
+@test("eye-tiles")
+async def t_eye_tiles(env):
+    """눈 타일: 눈 무늬 부품(98138p07 · 14769p0k)이 부품 목록에 있고, 예전 도면의 14769 는 열 때 눈 무늬 부품으로 바뀌는지."""
+    pg = await env.page(sim=False)
+    try:
+        ldr = "0 eye\n0 Name: eye.ldr\n1 15 0 0 0 1 0 0 0 1 0 0 0 1 14769.dat\n1 15 60 0 0 1 0 0 0 1 0 0 0 1 98138p07.dat\n"
+        await open_ldr(pg, text=ldr, name="eye.ldr")
+        files = await pg.evaluate("window.__cad.model.parts.map(p => p.file)")
+        check(files == ["14769p0k", "98138p07"], f"부품이 다름: {files}")
+        ix = await pg.evaluate("""(() => { const P = window.MSCAD_DATA.index.parts, B = window.MSCAD_DATA.bundle;
+          return ['98138p07', '14769p0k'].map(k => !!P[k] && !!P[k].sets['45345-1'] && /Eye/.test(P[k].name) && !!B['parts/' + k + '.dat']); })()""")
+        check(all(ix), f"눈 타일이 부품 데이터에 없음: {ix}")
+        check(not pg.errors, f"오류: {pg.errors[:2]}")
+        return "1×1 · 2×2 눈 타일"
+    finally:
+        await env.close(pg)
+
+
 @test("cad-open-save")
 async def t_cad(env):
     """수업 도면(RM-LineBase)을 열고 .ldr 로 저장했을 때 부품이 그대로인지."""
@@ -888,7 +906,7 @@ async def t_hooks(env):
             r = subprocess.run([sys.executable, str(ROOT / "tools" / tool), str(cp)], capture_output=True, text=True)
             check(r.returncode == 0, f"{tool} 실패 — app.js 가 바뀌어 훅 자리를 못 찾음: {(r.stdout + r.stderr).strip()[-200:]}")
             check(cp.read_bytes() == (ROOT / "app.js").read_bytes(), f"{tool} 를 돌리니 app.js 가 바뀜 — 훅이 빠져 있음. `python3 tools/{tool} app.js` 를 돌리세요")
-        return "patch_cadx 18개 · patch_trx 12개 · patch_perf 7개 모두 들어 있음"
+        return "patch_cadx 19개 · patch_trx 12개 · patch_perf 7개 모두 들어 있음"
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

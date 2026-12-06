@@ -40,6 +40,7 @@ GitHub 에 올리면(push) **Actions** 탭에서 빠른 테스트가 저절로 �
 | vla-helper-server | PC VLA 도우미: 연습 모드 명령, 주행 기록 저장, 허용 안 된 사이트 거부, 웹 CAD 연결 |
 | all-mats-load | 시뮬레이터 매트(경기장) 50개를 하나씩 골라도 오류가 없는지 |
 | physics-passive-wheels | 물리엔진을 켰을 때 구동 바퀴가 아닌 바퀴(도르래·보조바퀴, tests/fixtures/pulley_caster.ldr)가 바닥으로 꺼지거나 로봇이 뒤로 눕지 않는지, 구동 바퀴가 큰 바퀴로 잡히는지 |
+| eye-tiles | 눈 타일(1×1 98138p07 · 2×2 14769p0k)이 부품 데이터에 있고, 예전 도면의 14769 는 열 때 눈 무늬 부품으로 바뀌는지 |
 | cad-open-save | 수업 도면(RM-LineBase)을 열고 .ldr 로 저장하면 부품이 그대로인지 |
 | assembly-cards-zip | 조립카드 ZIP 에 카드 그림·인쇄용 cards.html·.ldr 이 들어 있는지 |
 | gear-ratios | ⟳ 회전 실험: 8T → 24T → 40T 기어비 −1/3, +1/5 |

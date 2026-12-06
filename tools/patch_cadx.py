@@ -12,6 +12,7 @@
   9. 라인트레이싱 학습 컬러센서 2개 (line2.js): E0 가 window.__line2.spec 을 먼저 묻고, 채점(L2)은 두 센서 가운데 점 둘레의 선 칸으로
  10. 물리엔진: 구동 바퀴가 아닌 바퀴(도르래·보조바퀴)도 차체 충돌 상자에 넣음 — 전에는 '바퀴' 이름 부품을 모두 빼서 바닥으로 꺼졌음.
      구동 바퀴는 왼쪽·오른쪽에서 가장 큰 바퀴 (전에는 부품 목록에서 먼저 나온 바퀴)
+ 11. 눈 타일: 예전 도면의 14769(무늬 없는 2×2 둥근 타일)를 열 때 눈 무늬 부품 14769p0k 로 바꿈 (세트에는 눈 무늬뿐)
 사용: python3 patch_cadx.py app.js
 """
 import sys
@@ -63,6 +64,9 @@ PATCHES = [
     #     구동 바퀴와 같은 축에 나란한 바퀴(이중 바퀴)는 전처럼 뺌.
     ('c.boxes=[];for(let h of c.fromCad?l.children:r.children){if(d.has(h)||h.userData.isWheel)continue;let f=new Lt().setFromObject(h);f.isEmpty()||c.boxes.push(f)}c.wheelGeo=[];for(let[h,f]of[["L",c.wheelsL],["R",c.wheelsR]])if(f[0]){let m=new Lt().setFromObject(f[0]),_=m.getSize(new I);c.wheelGeo.push({side:h,c:m.getCenter(new I),r:_.y/2,w:Math.max(4,_.x)})}',
      'c.wheelGeo=[];let __dw=[];for(let[h,f]of[["L",c.wheelsL],["R",c.wheelsR]])if(f[0]){let m=null,__g=null;for(let __w of f){let __x=new Lt().setFromObject(__w);(!m||__x.max.y-__x.min.y>m.max.y-m.min.y+.5)&&(m=__x,__g=__w)}let _=m.getSize(new I),__c=m.getCenter(new I);__dw.push({g:__g,b:m,c:__c});c.wheelGeo.push({side:h,c:__c,r:_.y/2,w:Math.max(4,_.x)})}c.boxes=[];for(let h of c.fromCad?l.children:r.children){if(__dw.some(w=>w.g===h))continue;let f=new Lt().setFromObject(h);if(f.isEmpty())continue;if(d.has(h)||h.userData.isWheel){let __p=f.getCenter(new I);if(!c.fromCad||__dw.some(w=>w.b.containsPoint(__p)||Math.abs(__p.y-w.c.y)<2&&Math.abs(__p.z-w.c.z)<2))continue}c.boxes.push(f)}'),
+    # 11. 눈 타일 2×2: 예전 도면의 14769 → 14769p0k (data.js 에서 키를 바꿨으므로)
+    ('65834:"65834p01",67351:"67351c01"};',
+     '65834:"65834p01",67351:"67351c01",14769:"14769p0k"};'),
 ]
 
 
