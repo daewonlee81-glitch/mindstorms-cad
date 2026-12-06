@@ -10,6 +10,8 @@
   7. 로봇 부품 복제본 Q.clones[부품 id]와 ext.motors() (모터 각도) — 추가 모터에 붙은 부품 돌리기
   8. 허스키렌즈: 센서 종류 husky, 포트 표 값(window.__husky.text), ext.matPx(x,z) 매트 색
   9. 라인트레이싱 학습 컬러센서 2개 (line2.js): E0 가 window.__line2.spec 을 먼저 묻고, 채점(L2)은 두 센서 가운데 점 둘레의 선 칸으로
+ 10. 물리엔진: 구동 바퀴가 아닌 바퀴(도르래·보조바퀴)도 차체 충돌 상자에 넣음 — 전에는 '바퀴' 이름 부품을 모두 빼서 바닥으로 꺼졌음.
+     구동 바퀴는 왼쪽·오른쪽에서 가장 큰 바퀴 (전에는 부품 목록에서 먼저 나온 바퀴)
 사용: python3 patch_cadx.py app.js
 """
 import sys
@@ -57,6 +59,10 @@ PATCHES = [
     ('let d=ur(t.port);if(!d){s+=l;return}let{o:p}=p0(t),u=Tc(d);',
      # 센서 2개: 두 센서 가운데 점에서 (센서 간격/2 + 15mm) 안에 있는 선 칸을 따라간 칸으로, 그 안에 선이 없으면 선 밖
      'if(__L){let A=p0(__L[0]).o,B=p0(__L[1]).o,px=(A.x+B.x)/2,pz=(A.z+B.z)/2;if(Nt.raise&&!rp(px,pz)){s+=l;return}let R0=Math.hypot(A.x-B.x,A.z-B.z)/2+15,h=Math.floor((px+ut/2)/or),f=Math.floor((pz+yt/2)/or),k=Math.ceil(R0/or),hit=0;for(let m=f-k;m<=f+k;m++)for(let _=h-k;_<=h+k;_++){if(_<0||m<0||_>=n.nx||m>=n.ny)continue;if(Math.hypot((_+.5)*or-ut/2-px,(m+.5)*or-yt/2-pz)>R0)continue;let g=m*n.nx+_;n.on[g]&&(hit=1,e[g]||(e[g]=1,i++))}hit||(s+=l);o==null&&a()>=1&&(o=c);return}let d=ur(t.port);if(!d){s+=l;return}let{o:p}=p0(t),u=Tc(d);'),
+    # 10. 물리엔진: 구동 바퀴가 아닌 바퀴(도르래·보조바퀴)도 차체 상자로 — 바닥으로 꺼지지 않게. 구동 바퀴 = 양쪽에서 가장 큰 바퀴.
+    #     구동 바퀴와 같은 축에 나란한 바퀴(이중 바퀴)는 전처럼 뺌.
+    ('c.boxes=[];for(let h of c.fromCad?l.children:r.children){if(d.has(h)||h.userData.isWheel)continue;let f=new Lt().setFromObject(h);f.isEmpty()||c.boxes.push(f)}c.wheelGeo=[];for(let[h,f]of[["L",c.wheelsL],["R",c.wheelsR]])if(f[0]){let m=new Lt().setFromObject(f[0]),_=m.getSize(new I);c.wheelGeo.push({side:h,c:m.getCenter(new I),r:_.y/2,w:Math.max(4,_.x)})}',
+     'c.wheelGeo=[];let __dw=[];for(let[h,f]of[["L",c.wheelsL],["R",c.wheelsR]])if(f[0]){let m=null,__g=null;for(let __w of f){let __x=new Lt().setFromObject(__w);(!m||__x.max.y-__x.min.y>m.max.y-m.min.y+.5)&&(m=__x,__g=__w)}let _=m.getSize(new I),__c=m.getCenter(new I);__dw.push({g:__g,b:m,c:__c});c.wheelGeo.push({side:h,c:__c,r:_.y/2,w:Math.max(4,_.x)})}c.boxes=[];for(let h of c.fromCad?l.children:r.children){if(__dw.some(w=>w.g===h))continue;let f=new Lt().setFromObject(h);if(f.isEmpty())continue;if(d.has(h)||h.userData.isWheel){let __p=f.getCenter(new I);if(!c.fromCad||__dw.some(w=>w.b.containsPoint(__p)||Math.abs(__p.y-w.c.y)<2&&Math.abs(__p.z-w.c.z)<2))continue}c.boxes.push(f)}'),
 ]
 
 

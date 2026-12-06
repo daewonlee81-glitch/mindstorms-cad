@@ -632,6 +632,33 @@ async def open_ldr(pg, path=None, text=None, name="test.ldr"):
     await pg.wait_for_timeout(800)
 
 
+@test("physics-passive-wheels")
+async def t_passive_wheels(env):
+    """물리엔진: 구동 바퀴가 아닌 바퀴(도르래·보조바퀴)도 바닥에 닿아야 한다 — 바닥으로 꺼지거나 로봇이 뒤로 눕지 않는지."""
+    pg = await env.page(sim=False)
+    try:
+        await open_ldr(pg, ROOT / "tests" / "fixtures" / "pulley_caster.ldr")
+        await pg.evaluate("window.__wb.enterSim()")
+        await pg.wait_for_function("window.__umc.robot() && window.__umc.robot().fromCad", timeout=30000)
+        await pg.select_option("#simMat", "line")
+        await pg.wait_for_timeout(500)
+        await pg.click("#simPhys")
+        await pg.wait_for_function("!!window.__umc.phys()", timeout=60000)
+        await pg.wait_for_timeout(3000)
+        r = await pg.evaluate("""(() => { const U = window.__umc, Q = U.robot(), C = U.phys(); let m = 1e9;
+          for (const p of window.__cad.model.parts) { if (!/4185/.test(p.file)) continue; const o = Q.clones[p.id]; o.updateWorldMatrix(true, true);
+            o.traverse(h => { if (!h.isMesh || !h.geometry) return; h.geometry.computeBoundingBox(); const b = h.geometry.boundingBox, e = h.matrixWorld.elements;
+              for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) m = Math.min(m, e[1] * x + e[5] * y + e[9] * z + e[13]); }); }
+          const q = C.body.rotation(); return {minY: m, tilt: 2 * Math.asin(Math.min(1, Math.hypot(q.x, q.z))) * 180 / Math.PI, wheels: Q.wheelGeo.map(w => w.r)}; })()""")
+        check(r["minY"] > -1.0, f"도르래가 바닥 아래로 {-r['minY']:.1f}mm 꺼짐")
+        check(r["tilt"] < 2.0, f"로봇이 {r['tilt']:.1f}° 기울어짐")
+        check(all(w > 18 for w in r["wheels"]), f"구동 바퀴가 큰 바퀴가 아님: {r['wheels']}")
+        check(not pg.errors, f"오류: {pg.errors[:2]}")
+        return f"도르래 바닥 {r['minY']:.1f}mm · 기울기 {r['tilt']:.1f}°"
+    finally:
+        await env.close(pg)
+
+
 @test("cad-open-save")
 async def t_cad(env):
     """수업 도면(RM-LineBase)을 열고 .ldr 로 저장했을 때 부품이 그대로인지."""
@@ -855,7 +882,7 @@ async def t_hooks(env):
             r = subprocess.run([sys.executable, str(ROOT / "tools" / tool), str(cp)], capture_output=True, text=True)
             check(r.returncode == 0, f"{tool} 실패 — app.js 가 바뀌어 훅 자리를 못 찾음: {(r.stdout + r.stderr).strip()[-200:]}")
             check(cp.read_bytes() == (ROOT / "app.js").read_bytes(), f"{tool} 를 돌리니 app.js 가 바뀜 — 훅이 빠져 있음. `python3 tools/{tool} app.js` 를 돌리세요")
-        return "patch_cadx 17개 · patch_trx 12개 · patch_perf 7개 모두 들어 있음"
+        return "patch_cadx 18개 · patch_trx 12개 · patch_perf 7개 모두 들어 있음"
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

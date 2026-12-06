@@ -39,6 +39,7 @@ GitHub 에 올리면(push) **Actions** 탭에서 빠른 테스트가 저절로 �
 | code-generation | 새 블록 3개의 시뮬레이터(JS) 코드 문법과 Pybricks 파이썬 코드 문법 (VLA 두 블록은 허브에서 명령 받기 프로그램) |
 | vla-helper-server | PC VLA 도우미: 연습 모드 명령, 주행 기록 저장, 허용 안 된 사이트 거부, 웹 CAD 연결 |
 | all-mats-load | 시뮬레이터 매트(경기장) 50개를 하나씩 골라도 오류가 없는지 |
+| physics-passive-wheels | 물리엔진을 켰을 때 구동 바퀴가 아닌 바퀴(도르래·보조바퀴, tests/fixtures/pulley_caster.ldr)가 바닥으로 꺼지거나 로봇이 뒤로 눕지 않는지, 구동 바퀴가 큰 바퀴로 잡히는지 |
 | cad-open-save | 수업 도면(RM-LineBase)을 열고 .ldr 로 저장하면 부품이 그대로인지 |
 | assembly-cards-zip | 조립카드 ZIP 에 카드 그림·인쇄용 cards.html·.ldr 이 들어 있는지 |
 | gear-ratios | ⟳ 회전 실험: 8T → 24T → 40T 기어비 −1/3, +1/5 |
