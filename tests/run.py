@@ -364,9 +364,15 @@ async def t_eye_run(env):
     try:
         await set_program(pg, "rm_nn_drive", None, {"in": [{"k": "color", "p": "C"}], "H": 6, "W": [0.1] * 26, "S": 300, "T": 180})
         await pg.click("#simRun")
-        await pg.wait_for_timeout(2500)
+        await pg.wait_for_timeout(1500)
         running = await pg.evaluate("window.__cad.ext.simRunning")
-        n = await pg.evaluate(pix)
+        # 로봇이 어디를 보고 있느냐에 따라 한 순간의 색 수는 3~10 으로 흔들림 → 3초 동안 여러 번 보고 가장 많은 값으로 판단
+        n = 0
+        for _ in range(8):
+            n = max(n, await pg.evaluate(pix))
+            if n > 3:
+                break
+            await pg.wait_for_timeout(400)
         await pg.click("#simStop")
         check(running, "프로그램이 실행되지 않음")
         check(n > 3, f"실행 중 AI의 눈이 까맣게 멈춤 (색 {n}가지)")
