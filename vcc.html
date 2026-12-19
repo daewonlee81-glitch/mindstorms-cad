@@ -32,6 +32,11 @@
   #prog { height:100%; width:0; background:#4ea1ff; }
   #slideInfo { color:#cfd6e0; font-size:12px; margin-top:6px; display:flex; justify-content:space-between; }
   .row3 { display:grid; grid-template-columns: 330px 1fr 1fr; gap:12px; margin-top:12px; }
+  .row3.two { grid-template-columns: 1fr 1fr; }
+  .stage.side { display:grid; grid-template-columns: minmax(0,1.55fr) minmax(260px,1fr); gap:12px; align-items:start;
+    position:sticky; top:0; z-index:5; background:var(--bg, #f3f5f8); padding:8px 0; } /* 오른쪽 가르치기 버튼으로 내려가도 모니터·카메라가 위에 보임 */
+  .stage.side #camView { width:100%; height:auto; aspect-ratio:4/3; }
+  .mini { font-size:12px; padding:2px 8px; margin-left:6px; }
   #camView { width:320px; height:240px; background:#222; border-radius:6px; display:block; cursor:crosshair; }
   #answer { font-size:44px; font-weight:800; min-height:64px; letter-spacing:.5px; }
   #answer.fresh { color:var(--acc); }
@@ -69,7 +74,7 @@
   details summary { cursor:pointer; font-weight:600; }
   .rules li { margin:3px 0; }
   #log { font:12px/1.45 ui-monospace, Menlo, monospace; max-height:200px; overflow:auto; white-space:pre; color:#374151; }
-  @media (max-width: 1100px) { main { grid-template-columns: 1fr; } .row3 { grid-template-columns: 1fr; } }
+  @media (max-width: 1100px) { main { grid-template-columns: 1fr; } .row3, .row3.two, .stage.side { grid-template-columns: 1fr; } .stage.side { position:static; } .stage.side #camView { max-width:420px; } }
 </style>
 </head>
 <body>
@@ -85,15 +90,17 @@
 
 <main>
   <section>
+    <div class="stage" id="stage">
     <div class="monitor">
       <canvas id="show" width="960" height="540"></canvas>
       <div class="bar"><div id="prog"></div></div>
       <div id="slideInfo"><span id="slideNo">준비</span><span id="clock">0.0 s</span></div>
     </div>
+    </div>
 
-    <div class="row3">
-      <div class="card">
-        <div class="lbl">팀 카메라가 보는 그림 <span id="camNote" class="hint">(🤖 가상 팀은 카메라를 쓰지 않습니다)</span></div>
+    <div class="row3" id="row3">
+      <div class="card" id="camCard">
+        <div class="lbl">팀 카메라가 보는 그림 <span id="camNote" class="hint">(🤖 가상 팀은 카메라를 쓰지 않습니다)</span><button id="sideBtn" type="button" class="mini" title="모니터 화면과 카메라 그림을 한 줄에 나란히 놓기">↔ 모니터 옆에 놓기</button></div>
         <canvas id="camView" width="640" height="480"></canvas>
         <div class="hint" id="roiHint">실제 웹캠일 때는 마우스로 끌어서 모니터 부분(ROI)을 고를 수 있습니다 (Q&amp;A D: 허용).</div>
       </div>
@@ -568,7 +575,13 @@
       const id = stream.getVideoTracks()[0].getSettings().deviceId; if (id) $('camDev').value = id;
     } catch (e) { $('aiStatus').innerHTML = `<span class="bad">웹캠을 열 수 없습니다: ${e.message}</span>`; }
   };
-  $('camSrc').onchange = () => { const w = $('camSrc').value === 'webcam'; $('simCamOpts').style.display = w ? 'none' : ''; $('camHint').hidden = !w; if (w) startWebcam(); else if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } };
+  // 모니터 화면 옆에 카메라 그림 놓기 (실제 웹캠으로 가르칠 때 둘을 한눈에)
+  let side = false;
+  const setSide = on => { side = on; const st = $('stage'), card = $('camCard'), r3 = $('row3');
+    if (on) { st.appendChild(card); st.classList.add('side'); r3.classList.add('two'); } else { r3.prepend(card); st.classList.remove('side'); r3.classList.remove('two'); }
+    $('sideBtn').textContent = on ? '↕ 아래로 돌려놓기' : '↔ 모니터 옆에 놓기'; };
+  $('sideBtn').onclick = () => setSide(!side);
+  $('camSrc').onchange = () => { const w = $('camSrc').value === 'webcam'; $('simCamOpts').style.display = w ? 'none' : ''; $('camHint').hidden = !w; if (w !== side) setSide(w); if (w) startWebcam(); else if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } };
   $('camDev').onchange = startWebcam;
   { let a = null; camView.onmousedown = e => { if ($('camSrc').value !== 'webcam') return; const b = camView.getBoundingClientRect(); a = { x: (e.clientX - b.left) * CW / b.width, y: (e.clientY - b.top) * CH / b.height }; };
     camView.onmousemove = e => { if (!a) return; const b = camView.getBoundingClientRect(), x = (e.clientX - b.left) * CW / b.width, y = (e.clientY - b.top) * CH / b.height;
