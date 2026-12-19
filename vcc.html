@@ -65,6 +65,7 @@
   .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
   .tchips span { display:inline-block; font-size:11px; border:1px solid var(--line); border-radius:10px; padding:0 6px; margin:2px 2px 0 0; }
   .tchips span.z { color:#bbb; }
+  .camhint { background:#eef5ff; border:1px solid #cfe0ff; border-radius:8px; padding:6px 8px; }
   details summary { cursor:pointer; font-weight:600; }
   .rules li { margin:3px 0; }
   #log { font:12px/1.45 ui-monospace, Menlo, monospace; max-height:200px; overflow:auto; white-space:pre; color:#374151; }
@@ -202,8 +203,10 @@
             <label><button id="teachLoad" type="button">📂 사진 폴더</button><input type="file" id="teachFiles" webkitdirectory multiple accept="image/*" hidden></label>
             <button id="teachClear" type="button">지우기</button>
           </div>
+          <div class="f"><select id="tLabel" title="가르칠 동물"></select><button id="teachSnap" type="button">📸 지금 카메라 그림을 이 동물로</button></div>
           <div class="tchips" id="teachChips"></div>
         </details>
+        <p class="hint camhint" id="camHint" hidden>📷 <b>내 웹캠으로 풀기</b>: 웹캠이 시뮬레이터의 모니터 화면(이 창의 검은 화면, 또는 🖥 심판 화면 새 창을 띄운 다른 모니터·태블릿)을 보게 놓고, 카메라 그림에서 모니터 부분을 마우스로 끌어 ROI 를 고릅니다. 「기본 그림으로 가르치기」와 「📊 빠른 정확도 점검」도 그 화면에 그림을 띄우고 <b>내 웹캠으로 찍어서</b> 합니다(그동안 카메라·모니터를 움직이지 마세요). 인쇄한 사진·태블릿 사진은 위의 📸 버튼으로 한 장씩 가르칠 수 있습니다.</p>
         <div class="f"><button id="checkBtn" type="button">📊 빠른 정확도 점검 (그림 50장)</button></div>
         <div class="hint" id="aiStatus">모델: 아직 안 불러옴</div>
       </div>
@@ -499,7 +502,8 @@
   const teachFrom = async (items, note, viaCam) => { // items: [{label, cv|img}] · viaCam = 모니터에 띄워 시뮬레이션 카메라로 찍은 그림으로 가르침
     await loadNet(); let k = 0;
     for (const it of items) {
-      if (viaCam) { paintShow(it.cv); const rr = simCamera(); drawRoi(rr); toInput(rr); }
+      if (viaCam === 'webcam') { paintShow(it.cv); await sleep(CAM_WAIT); const rr = webCamera(); drawRoi(rr); toInput(rr); }
+      else if (viaCam) { paintShow(it.cv); const rr = simCamera(); drawRoi(rr); toInput(rr); }
       else { const c = AI_IN.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, 224, 224); const src = it.cv || it.img, s = Math.min(224 / src.width, 224 / src.height);
       c.drawImage(src, (224 - src.width * s) / 2, (224 - src.height * s) / 2, src.width * s, src.height * s); }
       const emb = tf.tidy(() => net.infer(AI_IN, true)); teach.push({ label: it.label, v: norm(Array.from(await emb.data())) }); emb.dispose();
@@ -509,14 +513,26 @@
   };
   $('teachBuiltin').onclick = async () => { // Level 1 기본 그림 25종 × 8 (슬라이드쇼와 다른 씨앗)
     const r = rngOf(99991), items = []; for (const n of NAMES) for (let k = 0; k < 8; k++) items.push({ label: n, cv: makeL1(n, r) });
-    const viaCam = $('camSrc').value === 'sim';
-    try { await teachFrom(items, viaCam ? '기본 그림(카메라로 찍음)' : '기본 그림', viaCam); } catch (e) {} paintShow(null, 'Vcc 2027 · Deep Safari');
+    const web = $('camSrc').value === 'webcam';
+    if (web && !webReady()) return void ($('aiStatus').innerHTML = '<span class="bad">웹캠이 아직 준비되지 않았습니다. 카메라 권한을 허용하고 화면이 보이면 다시 눌러 주세요.</span>');
+    $('teachBuiltin').disabled = true;
+    try { await teachFrom(items, web ? '기본 그림(내 웹캠으로 찍음)' : '기본 그림(카메라로 찍음)', web ? 'webcam' : true); } catch (e) {}
+    $('teachBuiltin').disabled = false; paintShow(null, 'Vcc 2027 · Deep Safari');
   };
   $('teachLoad').onclick = () => $('teachFiles').click();
   $('teachFiles').onchange = async e => { const got = await loadImages(e.target.files);
     if (!got.length) return alert('파일·폴더 이름에서 동물 이름(예: zebra_01.jpg, Lion/a.png, 얼룩말 3.jpg)을 찾지 못했습니다.');
     try { await teachFrom(got, '내 사진'); } catch (e2) {} e.target.value = ''; };
   $('teachClear').onclick = () => { teach = []; chips(); };
+  $('tLabel').innerHTML = NAMES.map(n => `<option value="${n}">${n} · ${KO[n]}</option>`).join('');
+  $('teachSnap').onclick = async () => { // 지금 카메라 그림(ROI) 한 장을 고른 동물로 가르침 — 인쇄 사진·태블릿·실제 모니터
+    const web = $('camSrc').value === 'webcam';
+    if (web && !webReady()) return void ($('aiStatus').innerHTML = '<span class="bad">웹캠이 아직 준비되지 않았습니다.</span>');
+    await loadNet(); const r = web ? webCamera() : simCamera(); drawRoi(r); toInput(r);
+    const emb = tf.tidy(() => net.infer(AI_IN, true)); teach.push({ label: $('tLabel').value, v: norm(Array.from(await emb.data())) }); emb.dispose(); chips();
+    const cnt = teach.filter(t => t.label === $('tLabel').value).length;
+    $('aiStatus').textContent = `📸 ${$('tLabel').value} 한 장을 가르쳤습니다 (${$('tLabel').value} ${cnt}장 · 모두 ${teach.length}장)`;
+  };
 
   // 시뮬레이션 카메라: 방 + 모니터 테두리 + 거리·각도·흐림·잡음 / 실제 웹캠 + ROI
   const camView = $('camView'), cc = camView.getContext('2d', { willReadFrequently: true }), CW = camView.width, CH = camView.height;
@@ -538,6 +554,9 @@
     if (!video || video.readyState < 2) { cc.fillStyle = '#222'; cc.fillRect(0, 0, CW, CH); cc.fillStyle = '#aaa'; cc.font = '24px sans-serif'; cc.fillText('웹캠 준비 중…', 240, 240); return null; }
     cc.drawImage(video, 0, 0, CW, CH); return roi;
   };
+  const webReady = () => !!(video && video.readyState >= 2);
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const CAM_WAIT = 450; // 실제 웹캠: 모니터에 그림을 띄운 뒤 카메라에 새 화면이 들어올 때까지 기다리는 시간(ms)
   const drawRoi = r => { if (!r) return; cc.save(); cc.strokeStyle = '#4ea1ff'; cc.lineWidth = 3; cc.setLineDash([6, 4]); cc.strokeRect(r.x, r.y, r.w, r.h); cc.restore(); };
   const startWebcam = async () => {
     try {
@@ -549,7 +568,7 @@
       const id = stream.getVideoTracks()[0].getSettings().deviceId; if (id) $('camDev').value = id;
     } catch (e) { $('aiStatus').innerHTML = `<span class="bad">웹캠을 열 수 없습니다: ${e.message}</span>`; }
   };
-  $('camSrc').onchange = () => { const w = $('camSrc').value === 'webcam'; $('simCamOpts').style.display = w ? 'none' : ''; if (w) startWebcam(); else if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } };
+  $('camSrc').onchange = () => { const w = $('camSrc').value === 'webcam'; $('simCamOpts').style.display = w ? 'none' : ''; $('camHint').hidden = !w; if (w) startWebcam(); else if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } };
   $('camDev').onchange = startWebcam;
   { let a = null; camView.onmousedown = e => { if ($('camSrc').value !== 'webcam') return; const b = camView.getBoundingClientRect(); a = { x: (e.clientX - b.left) * CW / b.width, y: (e.clientY - b.top) * CH / b.height }; };
     camView.onmousemove = e => { if (!a) return; const b = camView.getBoundingClientRect(), x = (e.clientX - b.left) * CW / b.width, y = (e.clientY - b.top) * CH / b.height;
@@ -568,10 +587,14 @@
   // 📊 빠른 정확도 점검: 시계 없이 그림 N장을 시뮬레이션 카메라로 보고 맞힌 비율 (같은 설정·두뇌)
   const quickCheck = async (n = 50) => {
     await loadNet(); const level = lv(), r = rngOf((+$('seed').value || 1) * 104729 + level), conf = {}; let right = 0, outs = 0, ms = 0;
+    const web = $('camSrc').value === 'webcam';
+    if (web && !webReady()) { $('aiStatus').innerHTML = '<span class="bad">웹캠이 아직 준비되지 않았습니다.</span>'; return null; }
     const th2 = +$('aTh').value / 100;
     for (let k = 0; k < n; k++) {
       const label = NAMES[k % NAMES.length], cv = level === 2 ? makeL2(label, r) : makeL1(label, r);
-      paintShow(cv); const roiR = simCamera(); drawRoi(roiR); toInput(roiR);
+      paintShow(cv); let roiR;
+      if (web) { await sleep(CAM_WAIT); roiR = webCamera(); } else roiR = simCamera();
+      drawRoi(roiR); toInput(roiR);
       const t0 = performance.now(), { ranked } = await decide(); ms += performance.now() - t0;
       const [best, p] = ranked[0]; if (best === label) right++; else (conf[label + ' → ' + best] = (conf[label + ' → ' + best] || 0) + 1);
       if (p >= th2) outs++;
@@ -579,7 +602,7 @@
     }
     const top = Object.entries(conf).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => `${k} ×${v}`).join(', ');
     const res = { n, acc: right / n, confident: outs / n, ms: ms / n, top };
-    $('aiStatus').innerHTML = `📊 Level ${level} 그림 ${n}장: 맞힘 <b>${Math.round(res.acc * 100)}%</b> · 확신도 넘김 ${Math.round(res.confident * 100)}% · 한 장 ${res.ms.toFixed(0)}ms` + (top ? `<br>자주 틀림: ${top}` : '');
+    $('aiStatus').innerHTML = `📊 Level ${level} 그림 ${n}장${web ? ' (내 웹캠)' : ''}: 맞힘 <b>${Math.round(res.acc * 100)}%</b> · 확신도 넘김 ${Math.round(res.confident * 100)}% · 한 장 ${res.ms.toFixed(0)}ms` + (top ? `<br>자주 틀림: ${top}` : '');
     paintShow(null, `점검 ${Math.round(res.acc * 100)}%`); return res;
   };
 
