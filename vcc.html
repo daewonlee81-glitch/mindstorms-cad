@@ -169,7 +169,7 @@
 
     <div class="card">
       <h3>② 팀 시스템</h3>
-      <div class="f"><span class="seg"><label><input type="radio" name="team" value="virtual" checked><span>🤖 가상 팀</span></label><label><input type="radio" name="team" value="ai"><span>📷 AI 카메라</span></label></span></div>
+      <div class="f"><span class="seg"><label><input type="radio" name="team" value="virtual" checked><span>🤖 가상 팀</span></label><label><input type="radio" name="team" value="ai"><span>📷 AI 카메라</span></label><label><input type="radio" name="team" value="ext"><span>🧑‍💻 내 프로그램</span></label></span></div>
 
       <div class="mode on" id="mode-virtual">
         <p class="hint" style="margin-top:0">그림을 실제로 보지는 않고, 정해 둔 확률대로 답을 냅니다. 출력 방식에 따라 점수가 어떻게 깎이는지 보기 좋습니다.</p>
@@ -197,7 +197,16 @@
         <div class="f"><label>두뇌</label><select id="brain">
           <option value="auto" selected>자동 (가르친 사진이 있으면 그것)</option>
           <option value="imagenet">ImageNet 그대로 (가르치기 없음)</option>
-          <option value="knn">내가 가르친 것만</option></select></div>
+          <option value="knn">내가 가르친 것만</option>
+          <option value="custom" disabled>🧠 내 모델 (아래에서 불러오기)</option></select></div>
+        <details style="margin:2px 0 6px">
+          <summary>🧠 내 모델 불러오기 (Teachable Machine · TensorFlow.js)</summary>
+          <p class="hint">팀이 직접 학습한 <b>이미지 분류 모델</b>로 연습합니다. Teachable Machine 에서 「모델 내보내기 → TensorFlow.js → 다운로드」한 <code>model.json · metadata.json · weights.bin</code> 을 한꺼번에 고르거나, 공유 주소를 넣습니다. 라벨(클래스 이름)은 25종 영어 이름(또는 한글 이름)으로 지어야 정답과 맞춰집니다. 그 밖의 라벨(Background 등)은 "답 없음"으로 봅니다. 모델은 이 브라우저 안에서만 돌아갑니다.</p>
+          <div class="f"><label><button id="myLoad" type="button">📂 모델 파일 고르기</button><input type="file" id="myFiles" multiple accept=".json,.bin,.txt" hidden></label></div>
+          <div class="f"><input type="text" id="myUrl" placeholder="https://teachablemachine.withgoogle.com/models/…/" style="flex:1;min-width:120px"><button id="myUrlBtn" type="button">주소로 불러오기</button></div>
+          <div class="f"><label>입력 값 범위</label><select id="myNorm"><option value="pm1" selected>−1 ~ 1 (Teachable Machine)</option><option value="01">0 ~ 1</option><option value="255">0 ~ 255</option></select></div>
+          <div class="hint" id="myStatus">내 모델: 아직 없음</div>
+        </details>
         <div class="f"><label>확신도 ≥</label><input type="range" id="aTh" min="20" max="95" value="50"><output id="aThO">50%</output></div>
         <div class="f"><label>연속 같은 답</label><input type="range" id="aN" min="1" max="8" value="3"><output id="aNO">3번</output></div>
         <div class="f"><label>출력 방식</label><label><input type="checkbox" id="aLock" checked> 장면마다 한 번만 (화면 바뀜을 감지하면 다시)</label></div>
@@ -216,6 +225,20 @@
         <p class="hint camhint" id="camHint" hidden>📷 <b>내 웹캠으로 풀기</b>: 웹캠이 시뮬레이터의 모니터 화면(이 창의 검은 화면, 또는 🖥 심판 화면 새 창을 띄운 다른 모니터·태블릿)을 보게 놓고, 카메라 그림에서 모니터 부분을 마우스로 끌어 ROI 를 고릅니다. 「기본 그림으로 가르치기」와 「📊 빠른 정확도 점검」도 그 화면에 그림을 띄우고 <b>내 웹캠으로 찍어서</b> 합니다(그동안 카메라·모니터를 움직이지 마세요). 인쇄한 사진·태블릿 사진은 위의 📸 버튼으로 한 장씩 가르칠 수 있습니다.</p>
         <div class="f"><button id="checkBtn" type="button">📊 빠른 정확도 점검 (그림 50장)</button></div>
         <div class="hint" id="aiStatus">모델: 아직 안 불러옴</div>
+      </div>
+
+      <div class="mode" id="mode-ext">
+        <p class="hint" style="margin-top:0">팀이 만든 프로그램(Python 등, 어떤 모델이든)이 <b>자기 카메라로 이 모니터 화면을 보고</b> 답을 보내면, 시뮬레이터가 심판처럼 6초 창으로 채점합니다. 대회와 가장 비슷한 연습입니다.</p>
+        <div class="f"><label>연결 주소</label><input type="text" id="extAddr" value="ws://localhost:8765" style="flex:1;min-width:120px"><button id="extConn" type="button">연결</button></div>
+        <div class="hint" id="extStatus">연결 안 됨 — 내 프로그램에서 아래 도우미를 먼저 실행하세요</div>
+        <div class="f"><label>말하기</label><label><input type="checkbox" id="extTts"> 시뮬레이터가 소리 내어 읽기 (내 프로그램이 직접 말하면 끄기)</label></div>
+        <div class="f"><label>손으로 넣기</label><input type="text" id="extText" placeholder="Zebra + Enter (연결 없이 시험)" style="flex:1;min-width:120px"></div>
+        <details style="margin-top:6px">
+          <summary>🐍 Python 도우미 (vcc_link.py)</summary>
+          <p class="hint"><code>pip install websockets</code> 뒤, 아래 파일을 내 프로그램 옆에 두고 <code>import vcc_link; vcc_link.start()</code>, 답이 확정되면 <code>vcc_link.answer("Zebra")</code> 를 부릅니다. 글자 한 줄만 보내면 화면 출력 + 말하기로 채점하고, <code>answer("Zebra", speak=False)</code> 는 화면 출력만 보냅니다. 다른 언어는 같은 주소로 WebSocket 서버를 열고 글자(또는 <code>{"print":"Zebra","speak":"Zebra"}</code>)를 보내면 됩니다.</p>
+          <pre id="extPy" style="font:11px/1.45 ui-monospace,Menlo,monospace;background:#0f172a;color:#e6edf7;padding:8px;border-radius:6px;overflow:auto;max-height:220px"></pre>
+          <div class="f"><button id="extPyCopy" type="button">복사</button><a id="extPyDl" download="vcc_link.py">⬇ vcc_link.py 내려받기</a></div>
+        </details>
       </div>
     </div>
 
@@ -437,7 +460,7 @@
   const emit = (ch, text) => {
     if (!run) return; const t = now(); run.events.push({ ch, text, t });
     if (ch === 'print') { $('answer').textContent = text; $('answer').classList.add('fresh'); setTimeout(() => $('answer').classList.remove('fresh'), 400); }
-    else { $('spoken').textContent = '🔊 ' + text; speak(text); }
+    else { $('spoken').textContent = '🔊 ' + text; if (teamMode() !== 'ext' || $('extTts').checked) speak(text); }
   };
   const output = (text, withSpeech) => { emit('print', text); if (withSpeech) emit('speak', text); };
 
@@ -495,6 +518,52 @@
     let top = 0, topI = 0; for (let k = 0; k < 1000; k++) if (p[k] > top) { top = p[k]; topI = k; }
     return { probs, embed: Float32Array.from(e), animalness: sum, top1: { i: topI, p: top } };
   };
+  // 🧠 내 모델: Teachable Machine · TF.js 이미지 분류 모델(layers / graph) — 라벨을 25종 이름에 맞춤
+  let my = null; // { model, h, w, labels, map, name }
+  const myLook = async cv => {
+    const out = tf.tidy(() => { let x = tf.image.resizeBilinear(tf.browser.fromPixels(cv).toFloat(), [my.h, my.w]); const nm = $('myNorm').value;
+      x = nm === 'pm1' ? x.div(127.5).sub(1) : nm === '01' ? x.div(255) : x; let y = my.model.predict(x.expandDims(0)); if (Array.isArray(y)) y = y[0]; return y.flatten(); });
+    let p = Array.from(await out.data()); out.dispose();
+    const sum = p.reduce((a, b) => a + b, 0); if (p.some(v => v < 0) || Math.abs(sum - 1) > 0.05) p = softmax(p);
+    const probs = Object.fromEntries(NAMES.map(n => [n, 0])); let other = 0, oi = -1;
+    p.forEach((v, i) => { const n = my.map[i]; if (n) probs[n] += v; else { other += v; if (oi < 0 || v > p[oi]) oi = i; } });
+    return { probs, other, otherName: oi >= 0 ? my.labels[oi] : '' };
+  };
+  const loadMy = async (files, url) => {
+    $('myStatus').textContent = '내 모델: 불러오는 중…';
+    try {
+      await loadNet(); let model, labels = null, name;
+      const loader = j => j.format === 'graph-model' ? tf.loadGraphModel : tf.loadLayersModel;
+      if (url) {
+        const base = String(url).trim().replace(/model\.json.*$/, '').replace(/\/?$/, '/'), j = await (await fetch(base + 'model.json')).json();
+        model = await loader(j)(base + 'model.json'); try { labels = (await (await fetch(base + 'metadata.json')).json()).labels; } catch (e) {} name = base;
+      } else {
+        const fs = [...files], mj = fs.find(f => /model\.json$/i.test(f.name)) || fs.find(f => /\.json$/i.test(f.name) && !/metadata/i.test(f.name));
+        if (!mj) throw new Error('model.json 을 함께 골라 주세요');
+        const bins = fs.filter(f => /\.bin$/i.test(f.name)); if (!bins.length) throw new Error('가중치 파일(.bin)을 함께 골라 주세요');
+        model = await loader(JSON.parse(await mj.text()))(tf.io.browserFiles([mj, ...bins]));
+        const md = fs.find(f => /metadata\.json$/i.test(f.name)), lt = fs.find(f => /labels?\.txt$/i.test(f.name));
+        if (md) labels = JSON.parse(await md.text()).labels;
+        if (!labels && lt) labels = (await lt.text()).split(/\r?\n/).map(x => x.trim().replace(/^\d+\s+/, '')).filter(Boolean);
+        name = mj.name;
+      }
+      const sh = model.inputs[0].shape || [], h = sh[1] > 0 ? sh[1] : 224, w = sh[2] > 0 ? sh[2] : 224;
+      const nOut = tf.tidy(() => { let y = model.predict(tf.zeros([1, h, w, 3])); if (Array.isArray(y)) y = y[0]; return y.size; });
+      if (!labels) { if (nOut === NAMES.length) labels = NAMES.slice(); else throw new Error(`라벨 파일(metadata.json 또는 labels.txt)이 없습니다 — 출력이 ${nOut}개라 25종 순서로 볼 수 없습니다`); }
+      if (labels.length !== nOut) throw new Error(`라벨 ${labels.length}개와 모델 출력 ${nOut}개가 다릅니다 (이미지 분류 모델만 됩니다)`);
+      const map = labels.map(l => labelOfPath(l)), okN = map.filter(Boolean).length, miss = labels.filter((l, i) => !map[i]);
+      if (!okN) throw new Error('25종 이름과 맞는 라벨이 하나도 없습니다: ' + labels.slice(0, 6).join(', '));
+      if (my && my.model.dispose) my.model.dispose();
+      my = { model, h, w, labels, map, name };
+      const have = new Set(map.filter(Boolean)), lack = NAMES.filter(n => !have.has(n));
+      $('brain').querySelector('option[value=custom]').disabled = false; $('brain').value = 'custom';
+      $('myStatus').innerHTML = `내 모델: <b>${esc(name)}</b> · 입력 ${w}×${h} · 라벨 ${labels.length}개 중 25종에 맞는 것 <b>${okN}</b>개` + (miss.length ? `<br>답 없음으로 보는 라벨: ${esc(miss.slice(0, 8).join(', '))}` : '') + (lack.length ? `<br><span class="bad">모델에 없는 동물 ${lack.length}종: ${lack.slice(0, 10).join(', ')}${lack.length > 10 ? ' …' : ''}</span>` : '');
+      return { labels, okN, h, w };
+    } catch (e) { $('myStatus').innerHTML = `<span class="bad">내 모델을 불러오지 못했습니다 — ${esc(e.message)}</span>`; throw e; }
+  };
+  $('myLoad').onclick = () => $('myFiles').click();
+  $('myFiles').onchange = e => { loadMy(e.target.files).catch(() => {}); e.target.value = ''; };
+  $('myUrlBtn').onclick = () => { if ($('myUrl').value.trim()) loadMy(null, $('myUrl').value).catch(() => {}); };
   // 가르치기: 특징(embedding) 정규화해 저장, k=5 가장 비슷한 사진 투표
   let teach = []; // {label, v}
   const norm = v => { let s = 0; for (const x of v) s += x * x; s = Math.sqrt(s) || 1; return v.map(x => x / s); };
@@ -593,6 +662,8 @@
     c.fillStyle = '#000'; c.fillRect(0, 0, 224, 224); const s = Math.min(224 / src.w, 224 / src.h);
     c.drawImage(camView, src.x, src.y, src.w, src.h, (224 - src.w * s) / 2, (224 - src.h * s) / 2, src.w * s, src.h * s); };
   const decide = async () => {
+    if ($('brain').value === 'custom' && my) { const c = await myLook(AI_IN);
+      return { L: { animalness: 1 - c.other }, k: null, custom: c, ranked: NAMES.map(n => [n, c.probs[n]]).sort((a, b) => b[1] - a[1]) }; }
     const L = await look(AI_IN), mode = $('brain').value, useK = mode === 'knn' || (mode === 'auto' && teach.length);
     const k = useK && teach.length ? knn(L.embed) : null, probs = k ? k.probs : L.probs;
     return { L, k, ranked: NAMES.map(n => [n, probs[n]]).sort((a, b) => b[1] - a[1]) };
@@ -633,10 +704,10 @@
           const th = thumb(AI_IN); let diff = 0; if (prevThumb) { for (let k = 0; k < TN; k++) if (Math.abs(th[k] - prevThumb[k]) > 24) diff++; diff = diff / TN * 100; } prevThumb = th;
           const changed = diff > Math.max(4, ema * 3); if (!changed) ema = ema * 0.9 + diff * 0.1;
           if (changed) { lastOut = null; stable = { label: null, n: 0 }; }
-          const { L, k, ranked } = await decide(), [best, p] = ranked[0];
+          const { L, k, ranked, custom } = await decide(), [best, p] = ranked[0];
           const th2 = +$('aTh').value / 100, need = +$('aN').value;
           if (p >= th2) stable = stable.label === best ? { label: best, n: stable.n + 1 } : { label: best, n: 1 }; else stable = { label: null, n: 0 };
-          dbg(`두뇌: ${k ? '내가 가르친 것 (kNN)' : 'ImageNet → 25종'}${changed ? '   [화면 바뀜]' : ''}\n` + ranked.slice(0, 5).map(([n, v]) => `${n.padEnd(13)} ${(v * 100).toFixed(1).padStart(5)}%  ${'█'.repeat(Math.round(v * 20))}`).join('\n')
+          dbg(`두뇌: ${custom ? '🧠 내 모델' + (custom.other > 0.005 ? ` (그 밖 "${custom.otherName}" ${(custom.other * 100).toFixed(0)}%)` : '') : k ? '내가 가르친 것 (kNN)' : 'ImageNet → 25종'}${changed ? '   [화면 바뀜]' : ''}\n` + ranked.slice(0, 5).map(([n, v]) => `${n.padEnd(13)} ${(v * 100).toFixed(1).padStart(5)}%  ${'█'.repeat(Math.round(v * 20))}`).join('\n')
             + `\n연속 ${stable.n}/${need}  ·  화면 바뀜 ${diff.toFixed(1)}% (기준 ${Math.max(4, ema * 3).toFixed(1)}%)  ·  동물다움 ${(L.animalness * 100).toFixed(0)}%${k ? '  ·  가장 비슷한 사진 ' + k.best.label + ' ' + k.best.s.toFixed(2) : ''}`);
           // 장면마다 한 번: 화면 바뀜 뒤 첫 확정 답만. 바뀜을 놓쳐도 다른 답이 오래(연속 ×2) 확실하면 새 장면으로 봄
           const lock = $('aLock').checked, fresh = lastOut === null || (stable.label !== lastOut && stable.n >= need * 2);
@@ -645,6 +716,61 @@
       },
     };
   };
+
+  // ───────── 🧑‍💻 내 프로그램 (WebSocket 으로 답을 받음) ─────────
+  let ws = null;
+  const extMsg = raw => { // "Zebra" → 출력 + 말하기 · {"print":"Zebra","speak":"Zebra"} · {"text":"Zebra"}
+    const str = String(raw).trim(); if (!str) return; let pr = str, sp = str;
+    try { const j = JSON.parse(str); if (j && typeof j === 'object') { pr = j.print != null ? j.print : j.text; sp = j.speak === true ? pr : j.speak === undefined ? (j.text != null ? j.text : null) : j.speak; } } catch (e) {}
+    if (!run || teamMode() !== 'ext') { $('extStatus').textContent = `받음: ${pr || sp} — ${run ? '팀 시스템이 「내 프로그램」이 아닙니다' : '시합 중이 아니라 채점하지 않습니다 (연결 확인 됨)'}`; return; }
+    if (pr) emit('print', String(pr)); if (sp) emit('speak', String(sp));
+    dbg(`내 프로그램이 보낸 답 (${now().toFixed(2)}s)\n출력: ${pr || '—'}\n말하기: ${sp || '—'}`);
+  };
+  const extSend = o => { try { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); } catch (e) {} };
+  $('extConn').onclick = () => {
+    if (ws) { const w0 = ws; ws = null; w0.close(); $('extConn').textContent = '연결'; $('extStatus').textContent = '연결을 끊었습니다'; return; }
+    let w; try { w = new WebSocket($('extAddr').value.trim()); } catch (e) { $('extStatus').innerHTML = `<span class="bad">주소가 잘못되었습니다: ${esc(e.message)}</span>`; return; }
+    ws = w; $('extStatus').textContent = '연결하는 중…'; $('extConn').textContent = '끊기';
+    w.onopen = () => { $('extStatus').innerHTML = '<span class="ok">연결됨</span> — 내 프로그램이 답을 보내면 여기에 나타납니다'; };
+    w.onmessage = e => extMsg(e.data);
+    w.onclose = () => { if (ws === w) { ws = null; $('extConn').textContent = '연결'; $('extStatus').innerHTML = '<span class="bad">연결이 끊겼습니다 — 내 프로그램(vcc_link.start())이 켜져 있는지 확인하세요</span>'; } };
+  };
+  $('extText').onkeydown = e => { if (e.key === 'Enter') { extMsg(e.target.value); e.target.value = ''; } };
+  const PY_LINK = [
+    '# vcc_link.py — 내 프로그램의 답을 Vcc 시뮬레이터(🧑‍💻 내 프로그램)로 보내는 도우미',
+    '#   pip install websockets      (websockets 12 이상)',
+    '#   import vcc_link; vcc_link.start()   →  답이 확정되면 vcc_link.answer("Zebra")',
+    'import json, threading',
+    'from websockets.sync.server import serve',
+    '',
+    '_clients = set()',
+    'on_event = None            # 시뮬레이터가 보내는 {"event": "start" | "end"} 를 받고 싶으면 함수를 넣기',
+    '',
+    'def _handler(ws):',
+    '    _clients.add(ws)',
+    '    try:',
+    '        for msg in ws:',
+    '            if on_event:',
+    '                try: on_event(json.loads(msg))',
+    '                except Exception: pass',
+    '    finally:',
+    '        _clients.discard(ws)',
+    '',
+    'def start(port=8765):',
+    '    server = serve(_handler, "localhost", port)',
+    '    threading.Thread(target=server.serve_forever, daemon=True).start()',
+    '    print(f"vcc_link: ws://localhost:{port} 에서 시뮬레이터를 기다립니다")',
+    '',
+    'def answer(text, speak=True):',
+    '    """화면 출력(+말하기) 한 번을 시뮬레이터에 알립니다. 실제 화면 출력·음성은 내 프로그램이 따로 합니다."""',
+    '    msg = json.dumps({"print": text, "speak": text if speak else None})',
+    '    for ws in list(_clients):',
+    '        try: ws.send(msg)',
+    '        except Exception: _clients.discard(ws)',
+    ''].join('\n');
+  $('extPy').textContent = PY_LINK; $('extPyDl').href = URL.createObjectURL(new Blob([PY_LINK], { type: 'text/x-python' }));
+  $('extPyCopy').onclick = () => navigator.clipboard && navigator.clipboard.writeText(PY_LINK).then(() => { $('extPyCopy').textContent = '복사됨'; setTimeout(() => $('extPyCopy').textContent = '복사', 1200); });
+  const extTeam = () => ({ async tick() {} });
 
   // ───────── 실행 ─────────
   const dbgEl = $('debug'); const dbg = s => { dbgEl.textContent = s; };
@@ -664,17 +790,18 @@
   };
   const start = async () => {
     if (teamMode() === 'ai') { try { await loadNet(); } catch (e) { return; } }
-    cur = buildShow(); team = teamMode() === 'ai' ? aiTeam() : virtualTeam();
+    cur = buildShow(); team = teamMode() === 'ai' ? aiTeam() : teamMode() === 'ext' ? extTeam() : virtualTeam();
     $('answer').textContent = '—'; $('spoken').textContent = '🔊 —'; $('sheet').querySelector('tbody').innerHTML = ''; $('total').textContent = ''; $('log').textContent = '';
     $('startBtn').disabled = true; $('stopBtn').disabled = false; $('csvBtn').disabled = true;
     for (let k = 3; k > 0; k--) { paintShow(null, `${k}`); status(`곧 시작합니다… ${k}`); await new Promise(r => setTimeout(r, 450)); }
     run = { t0: performance.now(), speed: +$('speed').value, events: [], shown: -1 };
     status(`진행 중 — Level ${cur.level}, ${cur.slides.length}장 × ${cur.D}초, 씨앗 ${cur.seed}`);
+    if (teamMode() === 'ext') extSend({ event: 'start', level: cur.level, slides: cur.slides.length, seconds: cur.D });
     raf = requestAnimationFrame(loop);
   };
   const finish = (stopped) => {
     cancelAnimationFrame(raf); if (!run) return;
-    const r = run; run = null; $('prog').style.width = '100%';
+    const r = run; run = null; $('prog').style.width = '100%'; if (teamMode() === 'ext') extSend({ event: 'end' });
     const n = stopped ? Math.min(cur.slides.length, Math.ceil(((performance.now() - r.t0) * r.speed / 1000) / cur.D)) : cur.slides.length;
     const res = judge(cur.labels.slice(0, n), r.events, cur.D, cur.level);
     res.events = r.events; res.seed = cur.seed; res.team = teamMode(); lastResult[cur.level] = res; window.__vcc.last = res;
@@ -685,7 +812,7 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const evStr = (evs, label) => evs.length ? evs.map(e => `<span class="${isCorrect(e.text, label) ? 'ok' : 'bad'}">${esc(e.text)}</span> <span class="hint">${fmt(e.t)}</span>`).join('<br>') : '<span class="hint">—</span>';
   const renderResult = (res, stopped) => {
-    $('resTitle').textContent = `Level ${res.level} · ${res.rows.length}장 × ${res.D}초 · 씨앗 ${res.seed} · ${res.team === 'ai' ? 'AI 카메라' : '가상 팀'}${stopped ? ' · 중간에 멈춤' : ''}`;
+    $('resTitle').textContent = `Level ${res.level} · ${res.rows.length}장 × ${res.D}초 · 씨앗 ${res.seed} · ${res.team === 'ai' ? 'AI 카메라' + ($('brain').value === 'custom' && my ? ' · 내 모델' : '') : res.team === 'ext' ? '내 프로그램' : '가상 팀'}${stopped ? ' · 중간에 멈춤' : ''}`;
     $('sheet').querySelector('tbody').innerHTML = res.rows.map(r => {
       const notes = [r.print.note && '출력: ' + r.print.note, r.speak.note && '음성: ' + r.speak.note].filter(Boolean).join('<br>');
       return `<tr><td>${r.seq}</td><td><b>${r.label}</b> <span class="hint">${KO[r.label]}</span></td><td>${evStr(r.print.evs, r.label)}</td><td>${evStr(r.speak.evs, r.label)}</td>
@@ -717,8 +844,8 @@
   bindOut('vAcc', v => v + '%'); bindOut('vLat', v => (v / 10).toFixed(1) + ' s'); bindOut('vFlk', v => v + '%');
   bindOut('cDist', v => (v / 100).toFixed(2) + ' m'); bindOut('cAng', v => v + '°'); bindOut('aTh', v => v + '%'); bindOut('aN', v => v + '번');
   for (const id of ['bright', 'contrast']) $(id).addEventListener('input', () => { if (run && cur) paintShow(cur.slides[Math.max(0, run.shown)].cv); });
-  document.querySelectorAll('input[name=team]').forEach(e => e.onchange = () => { $('mode-virtual').classList.toggle('on', teamMode() === 'virtual'); $('mode-ai').classList.toggle('on', teamMode() === 'ai');
-    $('camNote').textContent = teamMode() === 'ai' ? '' : '(🤖 가상 팀은 카메라를 쓰지 않습니다)';
+  document.querySelectorAll('input[name=team]').forEach(e => e.onchange = () => { $('mode-virtual').classList.toggle('on', teamMode() === 'virtual'); $('mode-ai').classList.toggle('on', teamMode() === 'ai'); $('mode-ext').classList.toggle('on', teamMode() === 'ext');
+    $('camNote').textContent = teamMode() === 'ai' ? '' : teamMode() === 'ext' ? '(🧑‍💻 내 프로그램은 자기 카메라로 모니터 화면을 봅니다)' : '(🤖 가상 팀은 카메라를 쓰지 않습니다)';
     if (teamMode() === 'ai') loadNet().catch(() => {}); });
   $('loadImgs').onclick = () => $('imgFiles').click();
   $('imgFiles').onchange = async e => {
@@ -731,7 +858,7 @@
   setInterval(() => { if (!run && teamMode() === 'ai') { const r = $('camSrc').value === 'webcam' ? webCamera() : simCamera(); drawRoi(r); } }, 200);
   paintShow(null, 'Vcc 2027 · Deep Safari'); chips();
 
-  window.__vcc = { judge, isCorrect, labelOfPath, buildShow, NAMES, makeL1, makeL2, last: null, get run() { return run; }, finish, quickCheck, loadNet, get teachN() { return teach.length; } };
+  window.__vcc = { judge, isCorrect, labelOfPath, buildShow, NAMES, makeL1, makeL2, last: null, get run() { return run; }, finish, quickCheck, loadNet, loadMy, extMsg, get teachN() { return teach.length; } };
 })();
 </script>
 </body>
